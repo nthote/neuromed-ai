@@ -42,8 +42,8 @@ Analyze the following symptoms and provide a comprehensive structured response i
     {
       "condition": "condition name",
       "probability": 0-100,
-      "severity": "low/medium/high",
-      "urgency": "routine/urgent/emergency",
+      "severity": "low or medium or high",
+      "urgency": "routine or urgent or emergency",
       "matchedSymptoms": ["symptom that matches"],
       "reasoning": "clinical reasoning",
       "keySymptomsToLookFor": ["additional symptoms to ask about"],
@@ -53,7 +53,7 @@ Analyze the following symptoms and provide a comprehensive structured response i
     }
   ],
   "redFlags": ["any red flag symptoms detected"],
-  "urgencyLevel": "routine/urgent/emergency",
+  "urgencyLevel": "routine or urgent or emergency",
   "recommendedActions": ["action1", "action2"],
   "ageSpecificConsiderations": "any age-related considerations",
   "drugInteractionAlerts": ["any alerts based on medications"],
@@ -61,6 +61,8 @@ Analyze the following symptoms and provide a comprehensive structured response i
 }
 
 Symptoms to analyze: "${symptoms}"
+
+CRITICAL: Every "severity" field MUST be exactly one of: "low", "medium", or "high". Every "urgency" and "urgencyLevel" field MUST be exactly one of: "routine", "urgent", or "emergency". Never leave these fields empty or use other values.
 
 Provide clinically realistic, evidence-based analysis. Consider the patient's age and gender in your differential. Always include appropriate disclaimers.`;
 

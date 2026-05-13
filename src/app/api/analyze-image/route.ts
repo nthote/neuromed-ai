@@ -33,7 +33,7 @@ Analyze this medical image and provide a comprehensive structured response in th
       "name": "finding name",
       "description": "detailed description of the finding",
       "confidence": 0-100,
-      "severity": "low/medium/high",
+      "severity": "low or medium or high",
       "location": "anatomical location",
       "associatedConditions": ["condition1", "condition2"]
     }
@@ -43,14 +43,18 @@ Analyze this medical image and provide a comprehensive structured response in th
     {
       "condition": "condition name",
       "probability": 0-100,
+      "severity": "low or medium or high",
+      "urgency": "routine or urgent or emergency",
       "reasoning": "why this is considered"
     }
   ],
   "recommendations": ["recommendation1", "recommendation2"],
   "redFlags": ["any red flag findings"],
-  "urgency": "routine/urgent/emergency",
+  "urgency": "routine or urgent or emergency",
   "disclaimer": "This AI analysis is for educational purposes only and should not replace professional medical evaluation."
 }
+
+CRITICAL: Every "severity" field MUST be exactly one of: "low", "medium", or "high". Every "urgency" field MUST be exactly one of: "routine", "urgent", or "emergency". Never leave these fields empty or use other values.
 
 Be thorough, clinically realistic, and always include appropriate disclaimers. If the image is not a medical image or cannot be properly analyzed, state that clearly.`;
 

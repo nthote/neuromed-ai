@@ -33,3 +33,29 @@ Stage Summary:
 - Lint passes cleanly
 - Dev server running on port 3000
 - Application renders correctly with full functionality
+
+---
+Task ID: 2
+Agent: Main Developer
+Task: Fix runtime error "Cannot read properties of undefined (reading 'toUpperCase')" during medical image analysis
+
+Work Log:
+- Analyzed user's screenshot using VLM - identified the error at line 1077 where dd.severity.toUpperCase() crashes because dd.severity is undefined
+- Root cause: AI model responses may not always include severity/urgency fields or may use unexpected values
+- Added normalizeSeverity() and normalizeUrgency() functions that handle undefined/null/unexpected values gracefully
+- Updated all helper functions (getSeverityColor, getSeverityBadgeVariant, getSeverityBg, getUrgencyLabel, getUrgencyBg, getConfidenceColor) to accept undefined/null inputs
+- Added normalizeImageAnalysis() and normalizeSymptomAnalysis() functions that process raw AI responses and ensure all fields have valid defaults
+- Updated setImageAnalysisResult and setSymptomAnalysisResult to normalize data before setting state
+- Updated history click handler to normalize data when loading from localStorage
+- Replaced all .severity.toUpperCase() calls with normalizeSeverity(x).toUpperCase() for extra safety
+- Updated API prompts to explicitly require severity/urgency fields with CRITICAL instructions
+- Added resizeImageDataUrl() function to resize large images (max 1600px) before sending to API, preventing payload issues
+- Tested symptom analysis API - returns proper severity/urgency fields
+- Lint passes, dev server compiles without errors
+
+Stage Summary:
+- Fixed the core toUpperCase() crash by normalizing all AI response data
+- Added comprehensive null/undefined safety throughout the application
+- Added image resizing for large uploads
+- API prompts now explicitly enforce severity/urgency field formats
+- Application now handles any AI response format gracefully

@@ -110,49 +110,66 @@ interface AnalysisHistory {
 
 // ─── HELPER FUNCTIONS ───
 
-function getSeverityColor(severity: Severity): string {
-  switch (severity) {
+function normalizeSeverity(severity: string | undefined | null): Severity {
+  if (!severity) return 'medium';
+  const s = String(severity).toLowerCase().trim();
+  if (s === 'high' || s === 'critical' || s === 'severe') return 'high';
+  if (s === 'low' || s === 'mild' || s === 'minor') return 'low';
+  return 'medium';
+}
+
+function normalizeUrgency(urgency: string | undefined | null): Urgency {
+  if (!urgency) return 'routine';
+  const u = String(urgency).toLowerCase().trim();
+  if (u === 'emergency' || u === 'immediate' || u === 'critical') return 'emergency';
+  if (u === 'urgent' || u === 'soon' || u === 'prompt') return 'urgent';
+  return 'routine';
+}
+
+function getSeverityColor(severity: Severity | string | undefined | null): string {
+  switch (normalizeSeverity(severity)) {
     case 'high': return 'text-red-600';
     case 'medium': return 'text-amber-600';
     case 'low': return 'text-emerald-600';
   }
 }
 
-function getSeverityBadgeVariant(severity: Severity): 'destructive' | 'secondary' | 'outline' {
-  switch (severity) {
+function getSeverityBadgeVariant(severity: Severity | string | undefined | null): 'destructive' | 'secondary' | 'outline' {
+  switch (normalizeSeverity(severity)) {
     case 'high': return 'destructive';
     case 'medium': return 'secondary';
     case 'low': return 'outline';
   }
 }
 
-function getSeverityBg(severity: Severity): string {
-  switch (severity) {
+function getSeverityBg(severity: Severity | string | undefined | null): string {
+  switch (normalizeSeverity(severity)) {
     case 'high': return 'bg-red-50 border-red-200 dark:bg-red-950/20 dark:border-red-800';
     case 'medium': return 'bg-amber-50 border-amber-200 dark:bg-amber-950/20 dark:border-amber-800';
     case 'low': return 'bg-emerald-50 border-emerald-200 dark:bg-emerald-950/20 dark:border-emerald-800';
   }
 }
 
-function getUrgencyLabel(urgency: Urgency): string {
-  switch (urgency) {
+function getUrgencyLabel(urgency: Urgency | string | undefined | null): string {
+  switch (normalizeUrgency(urgency)) {
     case 'emergency': return 'EMERGENCY - Seek Immediate Care';
     case 'urgent': return 'URGENT - See Doctor Within 24 Hours';
     case 'routine': return 'ROUTINE - Schedule Appointment';
   }
 }
 
-function getUrgencyBg(urgency: Urgency): string {
-  switch (urgency) {
+function getUrgencyBg(urgency: Urgency | string | undefined | null): string {
+  switch (normalizeUrgency(urgency)) {
     case 'emergency': return 'bg-red-100 text-red-800 dark:bg-red-950/40 dark:text-red-300';
     case 'urgent': return 'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300';
     case 'routine': return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300';
   }
 }
 
-function getConfidenceColor(confidence: number): string {
-  if (confidence >= 80) return 'text-emerald-600';
-  if (confidence >= 50) return 'text-amber-600';
+function getConfidenceColor(confidence: number | undefined | null): string {
+  const c = Number(confidence) || 0;
+  if (c >= 80) return 'text-emerald-600';
+  if (c >= 50) return 'text-amber-600';
   return 'text-red-600';
 }
 
@@ -160,7 +177,96 @@ function generateId(): string {
   return Date.now().toString(36) + Math.random().toString(36).substring(2);
 }
 
+// Normalize AI analysis results to safely handle missing/undefined fields
+function normalizeImageAnalysis(raw: Record<string, unknown>): ImageAnalysisResult {
+  const findings: ImageFinding[] = (Array.isArray(raw.findings) ? raw.findings : []).map((f: Record<string, unknown>) => ({
+    name: String(f.name || 'Unknown Finding'),
+    description: String(f.description || 'No description available'),
+    confidence: Number(f.confidence) || 50,
+    severity: normalizeSeverity(f.severity as string),
+    location: String(f.location || 'Not specified'),
+    associatedConditions: Array.isArray(f.associatedConditions) ? f.associatedConditions.map(String) : [],
+  }));
+
+  const dd: DifferentialDiagnosis[] = (Array.isArray(raw.differentialDiagnosis) ? raw.differentialDiagnosis : []).map((d: Record<string, unknown>) => ({
+    condition: String(d.condition || 'Unknown Condition'),
+    probability: Number(d.probability) || 50,
+    severity: normalizeSeverity(d.severity as string),
+    urgency: normalizeUrgency(d.urgency as string),
+    matchedSymptoms: Array.isArray(d.matchedSymptoms) ? d.matchedSymptoms.map(String) : [],
+    reasoning: String(d.reasoning || ''),
+    keySymptomsToLookFor: Array.isArray(d.keySymptomsToLookFor) ? d.keySymptomsToLookFor.map(String) : undefined,
+    recommendedTests: Array.isArray(d.recommendedTests) ? d.recommendedTests.map(String) : undefined,
+    treatmentApproach: d.treatmentApproach ? String(d.treatmentApproach) : undefined,
+    evidenceReference: d.evidenceReference ? String(d.evidenceReference) : undefined,
+  }));
+
+  return {
+    imageType: String(raw.imageType || 'Medical Image'),
+    quality: String(raw.quality || 'adequate'),
+    findings,
+    overallAssessment: String(raw.overallAssessment || 'Analysis completed'),
+    differentialDiagnosis: dd,
+    recommendations: Array.isArray(raw.recommendations) ? raw.recommendations.map(String) : ['Consult with a healthcare professional'],
+    redFlags: Array.isArray(raw.redFlags) ? raw.redFlags.map(String) : [],
+    urgency: normalizeUrgency(raw.urgency as string),
+    disclaimer: String(raw.disclaimer || 'This AI analysis is for educational purposes only and should not replace professional medical evaluation.'),
+  };
+}
+
+function normalizeSymptomAnalysis(raw: Record<string, unknown>): SymptomAnalysisResult {
+  const dd: DifferentialDiagnosis[] = (Array.isArray(raw.differentialDiagnosis) ? raw.differentialDiagnosis : []).map((d: Record<string, unknown>) => ({
+    condition: String(d.condition || 'Unknown Condition'),
+    probability: Number(d.probability) || 50,
+    severity: normalizeSeverity(d.severity as string),
+    urgency: normalizeUrgency(d.urgency as string),
+    matchedSymptoms: Array.isArray(d.matchedSymptoms) ? d.matchedSymptoms.map(String) : [],
+    reasoning: String(d.reasoning || ''),
+    keySymptomsToLookFor: Array.isArray(d.keySymptomsToLookFor) ? d.keySymptomsToLookFor.map(String) : undefined,
+    recommendedTests: Array.isArray(d.recommendedTests) ? d.recommendedTests.map(String) : undefined,
+    treatmentApproach: d.treatmentApproach ? String(d.treatmentApproach) : undefined,
+    evidenceReference: d.evidenceReference ? String(d.evidenceReference) : undefined,
+  }));
+
+  return {
+    extractedSymptoms: Array.isArray(raw.extractedSymptoms) ? raw.extractedSymptoms.map(String) : [],
+    differentialDiagnosis: dd,
+    redFlags: Array.isArray(raw.redFlags) ? raw.redFlags.map(String) : [],
+    urgencyLevel: normalizeUrgency(raw.urgencyLevel as string),
+    recommendedActions: Array.isArray(raw.recommendedActions) ? raw.recommendedActions.map(String) : ['Consult a healthcare professional'],
+    ageSpecificConsiderations: raw.ageSpecificConsiderations ? String(raw.ageSpecificConsiderations) : undefined,
+    drugInteractionAlerts: Array.isArray(raw.drugInteractionAlerts) ? raw.drugInteractionAlerts.map(String) : undefined,
+    disclaimer: String(raw.disclaimer || 'This AI analysis is for educational purposes only and should not replace professional medical evaluation.'),
+  };
+}
+
 // ─── MAIN COMPONENT ───
+
+// Resize image if too large (max 1600px width/height) to prevent API payload issues
+function resizeImageDataUrl(dataUrl: string, maxWidth = 1600, maxHeight = 1600): Promise<string> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      let { width, height } = img;
+      if (width <= maxWidth && height <= maxHeight) {
+        resolve(dataUrl);
+        return;
+      }
+      const ratio = Math.min(maxWidth / width, maxHeight / height);
+      width = Math.round(width * ratio);
+      height = Math.round(height * ratio);
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) { resolve(dataUrl); return; }
+      ctx.drawImage(img, 0, 0, width, height);
+      resolve(canvas.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
 
 export default function Home() {
   const { toast } = useToast();
@@ -297,11 +403,14 @@ export default function Home() {
     }, 500);
 
     try {
+      // Resize image to prevent oversized payloads
+      const resizedImage = await resizeImageDataUrl(imageData);
+
       const response = await fetch('/api/analyze-image', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          image: imageData,
+          image: resizedImage,
           imageType,
           patientInfo,
         }),
@@ -313,15 +422,16 @@ export default function Home() {
       const data = await response.json();
 
       if (data.success && data.analysis) {
-        setImageAnalysisResult(data.analysis);
+        const normalized = normalizeImageAnalysis(data.analysis as Record<string, unknown>);
+        setImageAnalysisResult(normalized);
 
         // Save to history
         const newEntry: AnalysisHistory = {
           id: generateId(),
           type: 'image',
           date: new Date().toISOString(),
-          summary: `${imageType} analysis: ${data.analysis.findings?.length || 0} findings detected`,
-          result: data.analysis,
+          summary: `${imageType} analysis: ${normalized.findings.length} findings detected`,
+          result: normalized,
           patientInfo,
           imageData: imagePreview?.substring(0, 100), // Don't store full image
         };
@@ -390,7 +500,8 @@ export default function Home() {
       const data = await response.json();
 
       if (data.success && data.analysis) {
-        setSymptomAnalysisResult(data.analysis);
+        const normalized = normalizeSymptomAnalysis(data.analysis as Record<string, unknown>);
+        setSymptomAnalysisResult(normalized);
 
         // Check drug interactions
         if (data.drugInteractions?.length > 0) {
@@ -403,7 +514,7 @@ export default function Home() {
           type: 'symptom',
           date: new Date().toISOString(),
           summary: `Symptom analysis: "${symptoms.substring(0, 50)}..."`,
-          result: data.analysis,
+          result: normalized,
           patientInfo,
         };
         saveHistory([newEntry, ...history]);
@@ -502,7 +613,7 @@ export default function Home() {
       if (imgResult.findings?.length > 0) {
         content += `FINDINGS:\n`;
         imgResult.findings.forEach((f, i) => {
-          content += `  ${i + 1}. ${f.name} (${f.severity.toUpperCase()})\n`;
+          content += `  ${i + 1}. ${f.name} (${normalizeSeverity(f.severity).toUpperCase()})\n`;
           content += `     Confidence: ${f.confidence}%\n`;
           content += `     Description: ${f.description}\n`;
           content += `     Location: ${f.location}\n\n`;
@@ -543,7 +654,7 @@ export default function Home() {
     if (drugInteractions.length > 0) {
       content += `\nDRUG INTERACTIONS:\n`;
       drugInteractions.forEach((d, i) => {
-        content += `  ${i + 1}. ${d.drug1} + ${d.drug2} (${d.severity.toUpperCase()})\n`;
+        content += `  ${i + 1}. ${d.drug1} + ${d.drug2} (${normalizeSeverity(d.severity).toUpperCase()})\n`;
         content += `     ${d.description}\n`;
         content += `     Recommendation: ${d.recommendation}\n\n`;
       });
@@ -703,10 +814,12 @@ export default function Home() {
                           className="flex items-center gap-3 p-3 rounded-lg border border-border/50 hover:bg-accent/50 cursor-pointer transition-colors"
                           onClick={() => {
                             if (entry.type === 'image') {
-                              setImageAnalysisResult(entry.result as ImageAnalysisResult);
+                              const result = normalizeImageAnalysis(entry.result as Record<string, unknown>);
+                              setImageAnalysisResult(result);
                               setActiveTab('image');
                             } else {
-                              setSymptomAnalysisResult(entry.result as SymptomAnalysisResult);
+                              const result = normalizeSymptomAnalysis(entry.result as Record<string, unknown>);
+                              setSymptomAnalysisResult(result);
                               setActiveTab('symptoms');
                             }
                             setShowHistory(false);
@@ -832,7 +945,7 @@ export default function Home() {
                           <div key={i} className={`p-2 rounded-lg border text-xs ${getSeverityBg(interaction.severity)}`}>
                             <div className="flex items-center gap-1.5 mb-1">
                               <Badge variant={getSeverityBadgeVariant(interaction.severity)} className="text-[10px] px-1.5 py-0">
-                                {interaction.severity.toUpperCase()}
+                                {normalizeSeverity(interaction.severity).toUpperCase()}
                               </Badge>
                               <span className="font-medium">
                                 {interaction.drug1} + {interaction.drug2}
@@ -1022,7 +1135,7 @@ export default function Home() {
                                   <div className="flex items-start justify-between gap-2 mb-2">
                                     <div className="flex items-center gap-2">
                                       <Badge variant={getSeverityBadgeVariant(finding.severity)} className="text-[10px]">
-                                        {finding.severity.toUpperCase()}
+                                        {normalizeSeverity(finding.severity).toUpperCase()}
                                       </Badge>
                                       <h4 className="font-semibold text-sm">{finding.name}</h4>
                                     </div>
@@ -1074,7 +1187,7 @@ export default function Home() {
                                       </span>
                                       <span className="font-medium text-sm">{dd.condition}</span>
                                       <Badge variant={getSeverityBadgeVariant(dd.severity)} className="text-[10px] ml-auto mr-2">
-                                        {dd.severity.toUpperCase()}
+                                        {normalizeSeverity(dd.severity).toUpperCase()}
                                       </Badge>
                                       <span className="text-xs text-muted-foreground whitespace-nowrap">
                                         {dd.probability}%
@@ -1306,7 +1419,7 @@ export default function Home() {
                                       </span>
                                       <h4 className="font-semibold text-sm">{dd.condition}</h4>
                                       <Badge variant={getSeverityBadgeVariant(dd.severity)} className="text-[10px]">
-                                        {dd.severity.toUpperCase()}
+                                        {normalizeSeverity(dd.severity).toUpperCase()}
                                       </Badge>
                                     </div>
                                     <div className="flex items-center gap-1.5">

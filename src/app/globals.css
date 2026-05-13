@@ -44,7 +44,7 @@
   --color-medical: #0d9488;
   --color-medical-light: #ccfbf1;
   --color-medical-dark: #0f766e;
-  --color-severity-high: #dc2626;
+  --color-severity-high: #e11d48;
   --color-severity-medium: #d97706;
   --color-severity-low: #059669;
 }
@@ -57,7 +57,7 @@
   --card-foreground: oklch(0.175 0.01 200);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.175 0.01 200);
-  --primary: oklch(0.5 0.12 185);
+  --primary: oklch(0.5 0.14 175);
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.96 0.01 185);
   --secondary-foreground: oklch(0.25 0.02 200);
@@ -68,20 +68,20 @@
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.91 0.01 185);
   --input: oklch(0.91 0.01 185);
-  --ring: oklch(0.5 0.12 185);
-  --chart-1: oklch(0.5 0.12 185);
-  --chart-2: oklch(0.6 0.15 160);
-  --chart-3: oklch(0.55 0.1 220);
-  --chart-4: oklch(0.65 0.18 145);
+  --ring: oklch(0.5 0.14 175);
+  --chart-1: oklch(0.5 0.14 175);
+  --chart-2: oklch(0.6 0.18 280);
+  --chart-3: oklch(0.55 0.15 145);
+  --chart-4: oklch(0.65 0.22 310);
   --chart-5: oklch(0.7 0.12 200);
   --sidebar: oklch(0.97 0.01 185);
   --sidebar-foreground: oklch(0.175 0.01 200);
-  --sidebar-primary: oklch(0.5 0.12 185);
+  --sidebar-primary: oklch(0.5 0.14 175);
   --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-accent: oklch(0.94 0.02 185);
   --sidebar-accent-foreground: oklch(0.25 0.02 200);
   --sidebar-border: oklch(0.91 0.01 185);
-  --sidebar-ring: oklch(0.5 0.12 185);
+  --sidebar-ring: oklch(0.5 0.14 175);
 }
 
 .dark {
@@ -91,7 +91,7 @@
   --card-foreground: oklch(0.985 0.002 200);
   --popover: oklch(0.205 0.01 200);
   --popover-foreground: oklch(0.985 0.002 200);
-  --primary: oklch(0.6 0.14 185);
+  --primary: oklch(0.6 0.16 175);
   --primary-foreground: oklch(0.15 0.01 200);
   --secondary: oklch(0.269 0.01 200);
   --secondary-foreground: oklch(0.985 0.002 200);
@@ -102,20 +102,20 @@
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.6 0.14 185);
-  --chart-1: oklch(0.6 0.14 185);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
+  --ring: oklch(0.6 0.16 175);
+  --chart-1: oklch(0.6 0.16 175);
+  --chart-2: oklch(0.65 0.2 280);
+  --chart-3: oklch(0.696 0.17 162.48);
   --chart-4: oklch(0.627 0.265 303.9);
   --chart-5: oklch(0.645 0.246 16.439);
   --sidebar: oklch(0.205 0.01 200);
   --sidebar-foreground: oklch(0.985 0.002 200);
-  --sidebar-primary: oklch(0.6 0.14 185);
+  --sidebar-primary: oklch(0.6 0.16 175);
   --sidebar-primary-foreground: oklch(0.15 0.01 200);
   --sidebar-accent: oklch(0.269 0.02 200);
   --sidebar-accent-foreground: oklch(0.985 0.002 200);
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.6 0.14 185);
+  --sidebar-ring: oklch(0.6 0.16 175);
 }
 
 @layer base {
@@ -153,8 +153,8 @@
 
 /* Glow effect */
 @keyframes glow {
-  0%, 100% { box-shadow: 0 0 5px oklch(0.5 0.12 185 / 0.3); }
-  50% { box-shadow: 0 0 20px oklch(0.5 0.12 185 / 0.6); }
+  0%, 100% { box-shadow: 0 0 5px oklch(0.5 0.14 175 / 0.3); }
+  50% { box-shadow: 0 0 20px oklch(0.5 0.14 175 / 0.6); }
 }
 .glow-effect {
   animation: glow 3s ease-in-out infinite;
@@ -174,8 +174,41 @@
 
 /* Gradient text */
 .gradient-text {
-  background: linear-gradient(135deg, oklch(0.5 0.12 185), oklch(0.6 0.18 160), oklch(0.55 0.14 200));
+  background: linear-gradient(135deg, oklch(0.5 0.14 175), oklch(0.6 0.18 280), oklch(0.55 0.15 200));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
+}
+
+/* Shimmer animation for loading states */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.shimmer {
+  background: linear-gradient(90deg, transparent, oklch(0.5 0.14 175 / 0.1), transparent);
+  background-size: 200% 100%;
+  animation: shimmer 2s ease-in-out infinite;
+}
+
+/* Gradient border effect */
+@keyframes gradient-rotate {
+  0% { --gradient-angle: 0deg; }
+  100% { --gradient-angle: 360deg; }
+}
+
+/* Smooth transitions for cards */
+.card-hover {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 25px -5px oklch(0.5 0.14 175 / 0.15), 0 8px 10px -6px oklch(0.5 0.14 175 / 0.1);
+}
+
+/* Gradient progress bar */
+.gradient-progress {
+  background: linear-gradient(90deg, #0d9488, #06b6d4, #8b5cf6);
+  background-size: 200% 100%;
+  animation: shimmer 2s ease-in-out infinite;
 }

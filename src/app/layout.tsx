@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "NeuroMed AI - Advanced Medical Diagnostics Platform",
-  description: "AI-powered medical image analysis, symptom assessment, and clinical decision support. For educational and demonstration purposes only.",
+  description: "AI-powered medical image analysis, symptom assessment, and clinical decision support platform.",
   keywords: ["NeuroMed AI", "Medical AI", "Diagnostics", "Image Analysis", "Clinical Decision Support"],
   authors: [{ name: "NeuroMed AI Team" }],
   icons: {

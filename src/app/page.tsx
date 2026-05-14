@@ -5,7 +5,8 @@ import {
   Brain, Upload, Stethoscope, AlertTriangle, CheckCircle2, ChevronDown,
   Activity, Heart, Shield, FileText, Clock, Trash2, Download, X,
   Search, User, Pill, Image as ImageIcon, BarChart3, AlertCircle,
-  ChevronRight, Info, Zap, Eye, Thermometer, History, ClipboardList
+  ChevronRight, Info, Zap, Eye, Thermometer, History, ClipboardList,
+  LogOut, Loader2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -30,7 +31,16 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { useToast } from '@/hooks/use-toast';
+import AuthPage from '@/components/auth/auth-page';
 
 // ─── TYPES ───
 
@@ -271,7 +281,12 @@ function resizeImageDataUrl(dataUrl: string, maxWidth = 1600, maxHeight = 1600):
 export default function Home() {
   const { toast } = useToast();
 
-  // ── STATE ──
+  // ── AUTH STATE ──
+  const [user, setUser] = useState<{ id: string; name: string; email: string } | null>(null);
+  const [isLoadingSession, setIsLoadingSession] = useState(true);
+  const [isAuthLoading, setIsAuthLoading] = useState(false);
+
+  // ── DASHBOARD STATE ──
   const [activeTab, setActiveTab] = useState('image');
   const [imageData, setImageData] = useState<string | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -301,30 +316,121 @@ export default function Home() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
 
-  // ── LOAD HISTORY FROM LOCALSTORAGE ──
+  // ── CHECK SESSION ON MOUNT ──
   useEffect(() => {
+    fetch('/api/auth/session')
+      .then(r => r.json())
+      .then(data => {
+        if (data.success && data.user) {
+          setUser(data.user);
+          loadUserHistory();
+        }
+      })
+      .catch(() => { /* ignore */ })
+      .finally(() => setIsLoadingSession(false));
+  }, []);
+
+  // ── LOAD USER HISTORY FROM DB ──
+  const loadUserHistory = useCallback(async () => {
     try {
-      const saved = localStorage.getItem('neuromed-history');
-      if (saved) {
-        setHistory(JSON.parse(saved));
+      const res = await fetch('/api/analyses');
+      const data = await res.json();
+      if (data.success && data.analyses) {
+        setHistory(data.analyses);
       }
     } catch { /* ignore */ }
   }, []);
 
-  // ── SAVE HISTORY TO LOCALSTORAGE ──
+  // ── LOGIN HANDLER ──
+  const handleLogin = useCallback(async (email: string, password: string, remember: boolean): Promise<{ success: boolean; error?: string; user?: { id: string; name: string; email: string } }> => {
+    setIsAuthLoading(true);
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password, remember }),
+      });
+      const data = await res.json();
+      if (data.success && data.user) {
+        setUser(data.user);
+        loadUserHistory();
+      }
+      return data;
+    } catch {
+      return { success: false, error: 'Network error. Please try again.' };
+    } finally {
+      setIsAuthLoading(false);
+    }
+  }, [loadUserHistory]);
+
+  // ── SIGNUP HANDLER ──
+  const handleSignup = useCallback(async (name: string, email: string, password: string): Promise<{ success: boolean; error?: string; user?: { id: string; name: string; email: string } }> => {
+    setIsAuthLoading(true);
+    try {
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password }),
+      });
+      const data = await res.json();
+      if (data.success && data.user) {
+        setUser(data.user);
+      }
+      return data;
+    } catch {
+      return { success: false, error: 'Network error. Please try again.' };
+    } finally {
+      setIsAuthLoading(false);
+    }
+  }, []);
+
+  // ── GOOGLE SIGN IN HANDLER ──
+  const handleGoogleSignIn = useCallback(async () => {
+    toast({ title: 'Coming Soon', description: 'Google Sign In will be available soon.' });
+  }, [toast]);
+
+  // ── LOGOUT HANDLER ──
+  const handleLogout = useCallback(async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } catch { /* ignore */ }
+    setUser(null);
+    setHistory([]);
+    setDrugInteractions([]);
+    setImageAnalysisResult(null);
+    setSymptomAnalysisResult(null);
+    setImagePreview(null);
+    setImageData(null);
+    setSymptoms('');
+  }, []);
+
+  // ── SAVE HISTORY (to DB + state) ──
   const saveHistory = useCallback((newHistory: AnalysisHistory[]) => {
     setHistory(newHistory);
-    try {
-      localStorage.setItem('neuromed-history', JSON.stringify(newHistory.slice(0, 50)));
-    } catch { /* ignore */ }
   }, []);
+
+  // ── SAVE ANALYSIS TO DB ──
+  const saveAnalysisToDb = useCallback(async (entry: AnalysisHistory) => {
+    try {
+      await fetch('/api/analyses', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: entry.type,
+          summary: entry.summary,
+          result: entry.result,
+          patientInfo: entry.patientInfo,
+          imageType: entry.type === 'image' ? imageType : undefined,
+        }),
+      });
+    } catch { /* ignore */ }
+  }, [imageType]);
 
   // ── IMAGE UPLOAD ──
   const handleImageUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Validate file
     const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/bmp'];
     if (!validTypes.includes(file.type)) {
       toast({
@@ -390,7 +496,6 @@ export default function Home() {
     setImageAnalysisProgress(0);
     setImageAnalysisResult(null);
 
-    // Simulate progress
     const progressInterval = setInterval(() => {
       setImageAnalysisProgress(prev => {
         if (prev >= 90) {
@@ -402,7 +507,6 @@ export default function Home() {
     }, 500);
 
     try {
-      // Resize image to prevent oversized payloads
       const resizedImage = await resizeImageDataUrl(imageData);
 
       const response = await fetch('/api/analyze-image', {
@@ -424,7 +528,6 @@ export default function Home() {
         const normalized = normalizeImageAnalysis(data.analysis as Record<string, unknown>);
         setImageAnalysisResult(normalized);
 
-        // Save to history
         const newEntry: AnalysisHistory = {
           id: generateId(),
           type: 'image',
@@ -432,11 +535,12 @@ export default function Home() {
           summary: `${imageType} analysis: ${normalized.findings.length} findings detected`,
           result: normalized,
           patientInfo,
-          imageData: imagePreview?.substring(0, 100), // Don't store full image
+          imageData: imagePreview?.substring(0, 100),
         };
-        saveHistory([newEntry, ...history]);
+        const newHistory = [newEntry, ...history];
+        saveHistory(newHistory);
+        saveAnalysisToDb(newEntry);
 
-        // Scroll to results
         setTimeout(() => {
           resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }, 300);
@@ -460,7 +564,7 @@ export default function Home() {
     } finally {
       setIsAnalyzingImage(false);
     }
-  }, [imageData, imageType, patientInfo, imagePreview, history, saveHistory, toast]);
+  }, [imageData, imageType, patientInfo, imagePreview, history, saveHistory, saveAnalysisToDb, toast]);
 
   // ── SYMPTOM ANALYSIS ──
   const analyzeSymptoms = useCallback(async () => {
@@ -502,12 +606,10 @@ export default function Home() {
         const normalized = normalizeSymptomAnalysis(data.analysis as Record<string, unknown>);
         setSymptomAnalysisResult(normalized);
 
-        // Check drug interactions
         if (data.drugInteractions?.length > 0) {
           setDrugInteractions(data.drugInteractions);
         }
 
-        // Save to history
         const newEntry: AnalysisHistory = {
           id: generateId(),
           type: 'symptom',
@@ -516,7 +618,9 @@ export default function Home() {
           result: normalized,
           patientInfo,
         };
-        saveHistory([newEntry, ...history]);
+        const newHistory = [newEntry, ...history];
+        saveHistory(newHistory);
+        saveAnalysisToDb(newEntry);
 
         setTimeout(() => {
           resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -541,7 +645,7 @@ export default function Home() {
     } finally {
       setIsAnalyzingSymptoms(false);
     }
-  }, [symptoms, patientInfo, history, saveHistory, toast]);
+  }, [symptoms, patientInfo, history, saveHistory, saveAnalysisToDb, toast]);
 
   // ── DRUG INTERACTION CHECK ──
   const checkInteractions = useCallback(async () => {
@@ -579,8 +683,11 @@ export default function Home() {
   }, [patientInfo.medications, toast]);
 
   // ── CLEAR HISTORY ──
-  const clearHistory = useCallback(() => {
+  const clearHistory = useCallback(async () => {
     saveHistory([]);
+    try {
+      await fetch('/api/analyses', { method: 'DELETE' });
+    } catch { /* ignore */ }
     toast({ title: 'History Cleared', description: 'All analysis history has been removed.' });
   }, [saveHistory, toast]);
 
@@ -675,7 +782,54 @@ export default function Home() {
     toast({ title: 'Report Exported', description: 'Analysis report has been downloaded.' });
   }, [activeTab, imageAnalysisResult, symptomAnalysisResult, patientInfo, drugInteractions, toast]);
 
-  // ─── RENDER ───
+  // ── SESSION LOADING STATE ──
+  if (isLoadingSession) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-slate-50 via-white to-teal-50/30 dark:from-slate-950 dark:via-slate-900 dark:to-teal-950/20">
+        <div className="flex flex-col items-center gap-4">
+          <div className="relative">
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-teal-600 to-cyan-600 flex items-center justify-center shadow-xl shadow-teal-500/30">
+              <Brain className="w-8 h-8 text-white brain-wave" />
+            </div>
+            <div className="absolute -top-1 -right-1 w-4 h-4 bg-emerald-400 rounded-full border-2 border-white dark:border-slate-950 animate-pulse" />
+          </div>
+          <div className="text-center">
+            <h1 className="text-2xl font-extrabold bg-gradient-to-r from-teal-600 to-cyan-600 bg-clip-text text-transparent">
+              NeuroMed AI
+            </h1>
+            <p className="text-xs text-muted-foreground mt-1 tracking-widest uppercase">Loading your session...</p>
+          </div>
+          <div className="flex gap-1.5 mt-2">
+            <div className="w-2 h-2 rounded-full bg-teal-500 animate-bounce" style={{ animationDelay: '0ms' }} />
+            <div className="w-2 h-2 rounded-full bg-teal-500 animate-bounce" style={{ animationDelay: '150ms' }} />
+            <div className="w-2 h-2 rounded-full bg-teal-500 animate-bounce" style={{ animationDelay: '300ms' }} />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ── SHOW AUTH PAGE IF NOT LOGGED IN ──
+  if (!user) {
+    return (
+      <AuthPage
+        onLogin={handleLogin}
+        onSignup={handleSignup}
+        onGoogleSignIn={handleGoogleSignIn}
+        isLoading={isAuthLoading}
+      />
+    );
+  }
+
+  // ── USER INITIALS FOR AVATAR ──
+  const userInitials = user.name
+    .split(' ')
+    .map(n => n[0])
+    .join('')
+    .toUpperCase()
+    .substring(0, 2);
+
+  // ─── RENDER DASHBOARD ───
   return (
     <TooltipProvider>
       <div className="min-h-screen flex flex-col bg-gradient-to-br from-slate-50 via-white to-teal-50/30 dark:from-slate-950 dark:via-slate-900 dark:to-teal-950/20">
@@ -733,6 +887,31 @@ export default function Home() {
                   </TooltipTrigger>
                   <TooltipContent>Export Report</TooltipContent>
                 </Tooltip>
+
+                {/* User menu */}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" className="flex items-center gap-2 text-white/90 hover:text-white hover:bg-white/10 px-2 ml-1">
+                      <div className="w-8 h-8 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center text-white text-xs font-bold ring-1 ring-white/20">
+                        {userInitials}
+                      </div>
+                      <span className="hidden sm:inline text-sm font-medium max-w-[120px] truncate">{user.name}</span>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-56">
+                    <DropdownMenuLabel className="font-normal">
+                      <div className="flex flex-col space-y-1">
+                        <p className="text-sm font-medium leading-none">{user.name}</p>
+                        <p className="text-xs leading-none text-muted-foreground">{user.email}</p>
+                      </div>
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={handleLogout} className="text-rose-600 dark:text-rose-400 cursor-pointer">
+                      <LogOut className="w-4 h-4 mr-2" />
+                      Sign Out
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             </div>
           </div>

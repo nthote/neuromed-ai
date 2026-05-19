@@ -1,6 +1,21 @@
 {
-  "name": "nextjs_tailwind_shadcn_ts",
-  "version": "0.2.0",
+  "name": "neuromed-ai",
+  "version": "1.0.0",
+  "description": "NeuroMed AI — Full-Functioning Medical Diagnostics Web Application. AI-powered medical image analysis, symptom assessment, and clinical decision support.",
+  "author": "NeuroMed AI Team",
+  "license": "MIT",
+  "keywords": [
+    "medical-ai",
+    "diagnostics",
+    "healthcare",
+    "image-analysis",
+    "symptom-checker",
+    "nextjs",
+    "typescript",
+    "prisma",
+    "tailwindcss",
+    "clinical-decision-support"
+  ],
   "private": true,
   "scripts": {
     "dev": "next dev -p 3000 2>&1 | tee dev.log",
